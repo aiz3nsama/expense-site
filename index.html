@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Expenses</title>
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600&family=Rozha+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d1615;color:#eaf6f2;font:17px Mukta,sans-serif}
+main{max-width:440px;margin:auto;padding:22px 16px}
+h2,#total,#amt{font-family:'Rozha One',serif;font-weight:400}
+h2{margin:0 0 10px;font-size:1.7rem}
+header{background:linear-gradient(150deg,#0f766b,#0a3f3b);border-radius:30px;padding:8px 8px 40px;text-align:center}
+.in{border:1.5px dashed #b9f2da;border-radius:23px;padding:14px}
+nav{display:flex;justify-content:space-between;align-items:center}
+nav button{width:44px;height:44px;border-radius:50%;background:#ffffff22;font-size:1.3rem}
+#total{font-size:4rem;color:#b9f2da;line-height:1.3}
+section{background:#172422;border-radius:28px;padding:24px 20px;margin-top:18px}
+#form{margin:-44px 12px 0;position:relative;text-align:center}
+input,button{font:inherit;color:inherit;border:0;border-radius:18px;background:none;cursor:pointer}
+input{width:100%;min-width:0;height:58px;margin-bottom:12px;padding:10px 18px;background:#101c1a;border:1px solid #2b423e;text-align:center;color-scheme:dark;cursor:text}
+#amt{height:86px;font-size:2.4rem}
+.main{width:100%;padding:14px;background:#0f766b;font-weight:600}
+small{color:#93b1aa}
+#box{display:block;width:100%;aspect-ratio:1;border:1px solid #2b423e;border-radius:24px;padding:10px;margin-bottom:18px}
+#box g{cursor:pointer;fill:#12211f;text-anchor:middle;font-weight:600}
+#box .on circle{stroke:#eaf6f2;stroke-width:3}
+ul{list-style:none;padding:0;margin:0}
+li{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #2b423e}
+li span{flex:1;overflow-wrap:anywhere;line-height:1.3}
+li small{display:block}
+li button{border:1px solid #2b423e;padding:4px 14px;color:#93b1aa}
+summary{cursor:pointer}
+details input{margin-top:12px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button{flex:none;line-height:1.2;touch-action:manipulation}
+nav button{width:40px;height:40px;padding:0}
+.main{display:block;width:auto;min-width:180px;height:46px;margin:2px auto 8px;padding:0 28px;border-radius:14px;font-size:1rem}
+#form small{display:block}
+li button{height:32px;padding:0 12px;border-radius:10px;font-size:.85rem}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block}
+body{background:radial-gradient(120% 50% at 50% 0,#12332f,#0b1312 70%) fixed #0b1312}
+main{padding:14px}
+header{padding:6px 6px 36px;box-shadow:0 18px 40px -18px #14b8a666}
+.in{padding:10px}
+#total{font-size:3.2rem}
+section{margin-top:12px;padding:18px 16px;border:1px solid #ffffff0d;background:#152220;border-radius:24px}
+#form{margin:-32px 10px 0;display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+#form input{height:50px;border-radius:14px;margin-bottom:10px}
+#form #amt{font-size:1.5rem;padding:4px 8px}
+#note,#form .main,#form small{grid-column:1/-1}
+#form .main{justify-self:center}
+#box{background:#0f1b19;margin:0;border:0}
+#head:not(:empty){margin:16px 0 0}
+#hint{display:block;text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<header><div class="in">
+<nav><button id="prev" aria-label="Previous month">‹</button><b id="month"></b><button id="next" aria-label="Next month">›</button></nav>
+<div id="total"></div><div id="today"></div>
+</div></header>
+<section id="form">
+<input id="amt" type="number" inputmode="decimal" placeholder="Amount (₹)" aria-label="Amount">
+<input id="date" type="date" aria-label="Date">
+<input id="note" placeholder="Note (optional)" aria-label="Note">
+<button class="main" id="add">Add expense</button>
+<small id="msg" role="status"></small>
+</section>
+<section><h2>Where it went</h2><svg id="box"></svg><h2 id="head"></h2><ul id="list"></ul><small id="hint"></small></section>
+<section><details><summary>GitHub sync settings</summary>
+<input id="repo" placeholder="username/private-repo-name" aria-label="Repository">
+<input id="token" type="password" placeholder="Access token" aria-label="Token">
+<button class="main" id="save">Save and sync</button></details>
+<small id="status"></small></section>
+</main>
+<script>
+const CUR='₹';
+const CATS={
+Food:['#e9a565','food pizza burger lunch dinner breakfast coffee tea chai snack grocery groceries restaurant milk fruit swiggy zomato'],
+Study:['#a3c455','study stufy book pen notebook register course class tuition college school exam fee stationery'],
+Clothes:['#be94e4','shopping clothes shirt shoes dress jeans amazon flipkart bag makeup'],
+Travel:['#76bde6','travel bus uber ola cab taxi train metro auto petrol fuel flight ticket'],
+Bills:['#7fd6c2','bill rent electricity water wifi internet recharge phone subscription'],
+Gym:['#ef835f','gym protein health medicine doctor hospital pharmacy'],
+Fun:['#f7d35e','fun movie game party netflix spotify outing concert gift'],
+Other:['#c9d4d1','']};
+const OLD={Shopping:'Clothes',Health:'Gym'};
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let items=load('items',[]),adds=load('adds',[]),dels=load('dels',[]),shown=new Date(),open=null,busy=false;
+
+const category=note=>{
+  const words=note.toLowerCase().split(/[^a-z]+/);
+  return Object.keys(CATS).find(c=>CATS[c][1].split(' ').some(k=>k&&words.some(w=>w===k||w===k+'s')))||'Other';
+};
+const pad=n=>String(n).padStart(2,'0');
+const day=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const money=n=>CUR+n.toLocaleString(undefined,{maximumFractionDigits:2});
+
+const nice=d=>d.split('-').reverse().join('/');
+const sum=a=>a.reduce((t,e)=>t+e.amount,0);
+function row(e){
+  const li=document.createElement('li'),s=document.createElement('span'),d=document.createElement('small'),a=document.createElement('b'),x=document.createElement('button');
+  d.textContent=nice(e.date);s.append(e.note,d);a.textContent=money(e.amount);x.textContent='Delete';
+  x.onclick=()=>{if(!confirm('Delete this entry?'))return;
+    items=items.filter(i=>i.id!==e.id);adds=adds.filter(i=>i.id!==e.id);dels.push(e.id);store();draw();sync()};
+  li.append(s,a,x);return li;
+}
+function pack(groups){
+  const max=Math.max(...groups.map(g=>g.v)),done=[];
+  groups.sort((a,b)=>b.v-a.v).forEach(g=>{
+    g.r=Math.max(34,100*Math.sqrt(g.v/max));
+    for(let t=0;;t+=.15){
+      g.x=t*2*Math.cos(t);g.y=t*2*Math.sin(t);
+      if(done.every(o=>Math.hypot(o.x-g.x,o.y-g.y)>o.r+g.r+5))break;
+    }
+    done.push(g);
+  });
+  return done;
+}
+function draw(){
+  const m=day(shown).slice(0,7),list=items.filter(e=>e.date.startsWith(m)).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  $('month').textContent=shown.toLocaleString('en-IN',{month:'long',year:'numeric'});
+  $('total').textContent=money(sum(list));
+  $('today').textContent='Spent today: '+money(sum(items.filter(e=>e.date===day(new Date()))));
+  const groups=Object.keys(CATS).map(c=>({c,v:sum(list.filter(e=>e.cat===c))})).filter(g=>g.v>0);
+  const c=groups.length?pack(groups):[];
+  if(!c.some(g=>g.c===open))open=null;
+  if(c.length){
+    const x=Math.min(...c.map(g=>g.x-g.r)),y=Math.min(...c.map(g=>g.y-g.r));
+    const w=Math.max(...c.map(g=>g.x+g.r))-x,h=Math.max(...c.map(g=>g.y+g.r))-y,side=Math.max(w,h,240);
+    $('box').setAttribute('viewBox',[x-(side-w)/2,y-(side-h)/2,side,side].join(' '));
+  }
+  $('box').innerHTML=c.map(g=>`<g data-c="${g.c}" tabindex="0" role="button" class="${g.c===open?'on':''}"><circle cx="${g.x}" cy="${g.y}" r="${g.r}" fill="${CATS[g.c][0]}"/><text x="${g.x}" y="${g.y}" font-size="${g.r*.23}">${g.c}<tspan x="${g.x}" dy="1.25em">${money(g.v)}</tspan></text></g>`).join('');
+  $('box').querySelectorAll('g').forEach(el=>{el.onclick=()=>{open=open===el.dataset.c?null:el.dataset.c;draw()};el.onkeydown=e=>{if(e.key==='Enter')el.onclick()}});
+  $('head').textContent=open||'';
+  $('hint').textContent=c.length?(open?'':'Tap a bubble to see its entries'):'No expenses this month yet';
+  $('list').replaceChildren(...list.filter(e=>e.cat===open).map(row));
+}
+const store=()=>{keep('items',items);keep('adds',adds);keep('dels',dels)};
+
+const line=e=>[e.date,e.amount,e.cat,e.note.replace(/[|\n]/g,' '),e.id].join('|');
+const parse=t=>t.split('\n').filter(Boolean).map(l=>{const [date,amount,cat,note,id]=l.trim().split('|');
+  return {date,amount:+amount,cat:CATS[cat]?cat:OLD[cat]||'Other',note,id:+id}});
+
+async function sync(){
+  const repo=load('repo',''),token=load('token','');
+  if(!repo||!token){$('status').textContent='Saved on this device only. Set up GitHub sync below.';return}
+  if(busy)return;busy=true;
+  const url=`https://api.github.com/repos/${repo}/contents/expenses.txt`,headers={Authorization:'Bearer '+token};
+  try{
+    const r=await fetch(url,{headers,cache:'no-store'});
+    if(!r.ok&&r.status!==404)throw r.status;
+    const f=r.ok?await r.json():null;
+    const text=f?new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\n/g,'')),c=>c.charCodeAt(0))):'';
+    const sentA=[...adds],sentD=[...dels];
+    const all=parse(text).filter(e=>!sentD.includes(e.id));
+    sentA.forEach(a=>{if(!all.some(e=>e.id===a.id))all.push(a)});
+    if(sentA.length||sentD.length){
+      const bytes=new TextEncoder().encode(all.map(line).join('\n')+'\n');
+      const p=await fetch(url,{method:'PUT',headers,body:JSON.stringify({message:'Update expenses',sha:f?.sha,content:btoa(Array.from(bytes,b=>String.fromCharCode(b)).join(''))})});
+      if(!p.ok)throw p.status;
+    }
+    adds=adds.filter(a=>!sentA.includes(a));dels=dels.filter(d=>!sentD.includes(d));
+    items=all.filter(e=>!dels.includes(e.id)).concat(adds);
+    store();draw();$('status').textContent='Synced with GitHub.';
+    busy=false;if(adds.length||dels.length)sync();
+  }catch(err){busy=false;$('status').textContent=`Not synced (${err}). Saved here; check repo name and token.`}
+}
+
+$('add').onclick=()=>{
+  const amount=+$('amt').value,note=$('note').value.trim().replace(/[|\n]/g,' ')||'Expense';
+  if(!(amount>0)){$('msg').textContent='Enter an amount.';return}
+  const e={date:$('date').value||day(new Date()),amount,note,cat:category(note),id:Date.now()};
+  items.push(e);adds.push(e);shown=new Date(e.date+'T00:00');open=null;
+  $('amt').value=$('note').value='';$('msg').textContent=`Added ${money(amount)}.`;
+  store();draw();sync();
+};
+$('note').onkeydown=e=>{if(e.key==='Enter')$('add').click()};
+const move=n=>{shown=new Date(shown.getFullYear(),shown.getMonth()+n,1);draw()};
+$('prev').onclick=()=>move(-1);
+$('next').onclick=()=>move(1);
+$('repo').value=load('repo','');
+$('save').onclick=()=>{
+  keep('repo',$('repo').value.trim());
+  if($('token').value)keep('token',$('token').value.trim());
+  $('token').value='';sync();
+};
+items.forEach(e=>e.cat=OLD[e.cat]||e.cat);
+$('date').value=day(new Date());
+draw();sync();
+</script>
+</body>
+</html>
